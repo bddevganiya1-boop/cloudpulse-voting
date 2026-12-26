@@ -1,3 +1,11 @@
+## What this is
+A 13-service real-time streaming platform. Votes flow through Redis and PostgreSQL into Kafka, Spark Structured Streaming aggregates them in 30-second windows, Elasticsearch stores raw/windowed/totals indices, and Grafana visualises everything live.
+
+## How it deploys
+`docker compose up -d --build` — Voting app: http://localhost:8080 · Grafana: http://localhost:3000
+
+---
+
 # CloudPulse Voting — Real-Time Streaming Analytics & Observability Platform
 
 A self-contained Big Data pipeline that pairs an enhanced **Cats vs Dogs Voting Application** with high-throughput stream processing (**Kafka**, **Spark Structured Streaming**, **Elasticsearch**) and real-time visualization on **Grafana** (styled after the Telegraf #928 System Dashboard).
