@@ -185,3 +185,33 @@ docker compose down
 # Stop all services and remove persistent volumes
 docker compose down -v
 ```
+
+
+## Troubleshooting flow: where it broke, the command, the fix
+
+### Problem 1: Consumers crashed on startup
+**Symptom:** With 13 services starting together, Spark/consumers exited because Kafka and the databases were not ready to accept connections yet.
+**Debug commands:**
+```bash
+docker compose ps
+docker compose logs kafka --tail=50
+docker compose logs spark --tail=50
+```
+**Root cause:** `depends_on` alone only controls start order, not readiness. A started container is not a ready service.
+**Fix:** Added healthchecks to Kafka/databases and `depends_on: condition: service_healthy`, so each service waits for a healthy upstream before starting.
+**Verify:**
+```bash
+docker compose up -d
+docker compose ps   # all services Up (healthy)
+```
+
+### Problem 2: Data not appearing in Grafana
+**Symptom:** Dashboards were empty even though services were running.
+**Debug commands:**
+```bash
+docker compose logs producer --tail=20
+curl -s localhost:9200/_cat/indices?v
+```
+**Root cause:** The pipeline has many hops (Redis/PostgreSQL → Kafka → Spark 30s windows → Elasticsearch indices); a stall at any hop looks like "Grafana is broken."
+**Fix:** Checked hop by hop — producer emitting (vote every 5s), Kafka receiving, Spark windowed aggregates landing, Elasticsearch raw/windowed/totals indices growing — instead of blaming the dashboard.
+**Verify:** Index document counts grow every window and Grafana panels update live.
